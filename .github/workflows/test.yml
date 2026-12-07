@@ -22,6 +22,8 @@ jobs:
             find /src /opt/src /opt/www -name "*.php" -print0 | xargs -0 -n1 php -l
             magick=/usr/local/imagemagick/bin/magick
             "$magick" -version | grep -F "ImageMagick 7.1.2-37 "
+            "$magick" -version | grep -w lcms
+            test -s /opt/profiles/sRGB_v4_ICC_preference_displayclass.icc
             test "$(stat -c %u /usr/local/imagemagick/etc/ImageMagick-7/policy.xml)" = 0
             "$magick" -list policy | grep -F "Path: /usr/local/imagemagick/etc/ImageMagick-7/policy.xml"
             printf "%s" "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"128\"><rect width=\"128\" height=\"128\" fill=\"white\"/></svg>" | rsvg-convert -o /tmp/media-check.png
@@ -44,6 +46,18 @@ jobs:
             $source = \Micx\MediaFormat\MediaSource::fromData("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"180\"><rect width=\"320\" height=\"180\" fill=\"red\"/></svg>", "photo.svg");
             $r = $client->convert($source, [["name"=>"large.webp","width"=>1440],["name"=>"small.webp","width"=>180]], includeOriginal:true);
             if ($r->get("large.webp")->getWidth() !== 320 || $r->get("small.webp")->getWidth() !== 180 || !$r->getOriginal() || !$r->getRaw("small.webp")) { throw new RuntimeException("Invalid result"); }
+            $profile = file_get_contents("/opt/profiles/sRGB_v4_ICC_preference_displayclass.icc");
+            foreach (["large.webp", "small.webp"] as $name) {
+              if (!$profile || !str_contains($r->getRaw($name), $profile)) {
+                throw new RuntimeException("Missing sRGB ICC profile in " . $name);
+              }
+            }
+            $raster = \Micx\MediaFormat\MediaSource::fromData($r->getRaw("large.webp"), "source.webp");
+            $converted = $client->convert($raster, [["name"=>"photo.jpg","width"=>180]], includeOriginal:true);
+            if (!str_contains($converted->getRaw("photo.jpg"), $profile)
+                || !str_contains($converted->getOriginal()->getRaw(), $profile)) {
+              throw new RuntimeException("Missing sRGB ICC profile after metadata stripping");
+            }
             try {
               $client->convert($source, [["name"=>"bad.webp","width"=>0]]);
               throw new RuntimeException("Invalid dimensions accepted");

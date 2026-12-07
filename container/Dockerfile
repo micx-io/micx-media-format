@@ -15,7 +15,7 @@ RUN set -eux; \
     cd /tmp/imagemagick-src; \
     ./configure --prefix=/usr/local/imagemagick --disable-shared --enable-static \
       --without-modules --without-magick-plus-plus --without-perl --without-x \
-      --without-gslib --with-heic --with-jpeg --with-png --with-webp --with-tiff; \
+      --without-gslib --with-lcms --with-heic --with-jpeg --with-png --with-webp --with-tiff; \
     make -j"$(nproc)"; \
     make install
 

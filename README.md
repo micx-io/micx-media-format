@@ -44,7 +44,7 @@ a temporary ZIP; the SDK reads entries on demand and validates checksums.
 | upscale | false | Allow enlargement |
 | page | 1 | Document page, one-based |
 | includeOriginal | false | Include validated original |
-| stripMetadata | true | Remove raster metadata; original raster may be re-encoded |
+| stripMetadata | true | Remove raster metadata except the sRGB ICC profile; original raster may be re-encoded |
 | extractText | false | Extract document text, no OCR |
 
 `getSourceDimensions()` reports the oriented raster dimensions or first
@@ -54,6 +54,10 @@ filename, MIME type, size, SHA-256, width and height.
 
 PDF/Office originals are format-validated, not guaranteed free of active
 content. SVG originals are sanitized even when stripMetadata is false.
+Raster outputs use the bundled sRGB v4 ICC preference display profile from
+MICX Media Store by default. Embedded source profiles are converted with
+LCMS before metadata removal; the sRGB ICC profile is retained in formats
+that support it.
 ZIP/video downloads receive type checks, not malware scanning. Crop and
 rotation are not part of this version.
 

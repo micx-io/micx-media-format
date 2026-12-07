@@ -9,6 +9,8 @@ use Micx\MediaFormat\MediaType;
 
 final class Converter
 {
+    private const SRGB_PROFILE = __DIR__ . '/../profiles/sRGB_v4_ICC_preference_displayclass.icc';
+
     private string $extension;
     private string $filename;
     private string $mime;
@@ -75,12 +77,12 @@ final class Converter
                 $raster = $source;
             }
             $normalized = $this->dir . '/normalized.png';
+            // Eingebettete Profile zuerst per LCMS nach sRGB konvertieren.
+            // Profilfreie Bilder zunächst in den sRGB-Farbraum überführen.
+            $colorArgs = $this->colorProfileArguments($raster . '[0]');
             $command = array_merge($this->imageCommand(), [
-                $raster . '[0]', '-auto-orient', '-colorspace', 'sRGB',
-            ]);
-            if ($this->strip) {
-                $command[] = '-strip';
-            }
+                $raster . '[0]', '-auto-orient',
+            ], $colorArgs);
             $command[] = $normalized;
             $this->run($command, 'decodeImage');
             $dimensions = $this->dimensions($normalized);
@@ -89,8 +91,8 @@ final class Converter
                 $original = $this->dir . '/original.' . $this->extension;
                 // Erhält das Originalformat; bei GIF/TIFF auch weitere Frames/Seiten.
                 $this->run(array_merge($this->imageCommand(), [
-                    $source, '-auto-orient', '-strip', $original,
-                ]), 'stripOriginalMetadata');
+                    $source, '-auto-orient',
+                ], $colorArgs, [$original]), 'stripOriginalMetadata');
             }
         }
 
@@ -126,9 +128,9 @@ final class Converter
                 if ($resize !== 'x') {
                     $command = array_merge($command, ['-resize', $resize . (($format['upscale'] ?? false) ? '' : '>')]);
                 }
-                if ($this->strip) {
-                    $command[] = '-strip';
-                }
+                // Normalisierte Bilder und PDF-Raster liegen in sRGB vor.
+                // Das ICC-Profil bleibt auch bei stripMetadata=true erhalten.
+                $command = array_merge($command, $this->targetProfileArguments());
                 if (isset($format['quality'])) {
                     $command = array_merge($command, ['-quality', (string) $format['quality']]);
                 }
@@ -298,6 +300,34 @@ final class Converter
             'filename' => $name, 'path' => $path, 'mimeType' => $mime, 'size' => $size,
             'dimensions' => $dimensions, 'sha256' => hash_file('sha256', $file),
         ];
+    }
+
+    /** Convert profiled input without discarding the source ICC information. */
+    private function colorProfileArguments(string $source): array
+    {
+        $profiles = $this->run([
+            '/usr/local/imagemagick/bin/magick', 'identify',
+            '-limit', 'memory', '192MiB', '-limit', 'map', '384MiB',
+            '-limit', 'disk', '768MiB', '-format', '%[profiles]', $source,
+        ], 'identifyColorProfile');
+        $arguments = preg_match('/(?:^|[\s,])(?:icc|icm)(?:$|[\s,])/i', $profiles)
+            ? []
+            : ['-colorspace', 'sRGB'];
+
+        return array_merge($arguments, $this->targetProfileArguments());
+    }
+
+    /** Apply sRGB before stripping metadata; restore the target ICC afterward. */
+    private function targetProfileArguments(): array
+    {
+        if (!is_readable(self::SRGB_PROFILE)) {
+            throw new ConversionException('Missing sRGB ICC profile: ' . self::SRGB_PROFILE, 'colorProfile');
+        }
+        $arguments = ['-profile', self::SRGB_PROFILE];
+        if ($this->strip) {
+            $arguments = array_merge($arguments, ['-strip', '-profile', self::SRGB_PROFILE]);
+        }
+        return $arguments;
     }
 
     private function imageCommand(): array
