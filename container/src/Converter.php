@@ -302,7 +302,7 @@ final class Converter
 
     private function imageCommand(): array
     {
-        return ['convert', '-limit', 'memory', '192MiB', '-limit', 'map', '384MiB',
+        return ['/usr/local/imagemagick/bin/magick', '-limit', 'memory', '192MiB', '-limit', 'map', '384MiB',
             '-limit', 'disk', '768MiB', '-limit', 'area', '64MP', '-limit', 'thread', '2'];
     }
 

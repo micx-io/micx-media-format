@@ -1,9 +1,32 @@
 version: 1
-from: "ghcr.io/nfra-project/kickstart-flavor-php:8.4"
-packages: [imagemagick, librsvg2-bin, poppler-utils, libreoffice-writer,
-  libreoffice-calc, libreoffice-impress, fonts-dejavu-core, php8.5-zip]
+from: "ghcr.io/nfra-project/kickstart-flavor-php:unstable"
+packages:
+  - librsvg2-bin
+  - poppler-utils
+  - libreoffice-writer
+  - libreoffice-calc
+  - libreoffice-impress
+  - fonts-dejavu-core
+  - php8.5-zip
+  - libbz2-1.0
+  - libgomp1
+  - libheif1
+  - libheif-plugin-aomdec
+  - libheif-plugin-aomenc
+  - libheif-plugin-libde265
+  - libheif-plugin-x265
+  - libjpeg8
+  - liblcms2-2
+  - liblzma5
+  - libpng16-16t64
+  - libtiff6
+  - libwebp7
+  - libwebpdemux2
+  - libwebpmux3
+  - zlib1g
 command:
   build:
     - "composer install --no-interaction --no-dev"
-    - "sudo cp ./media-policy.xml /etc/ImageMagick-6/policy.xml"
+    - "test -x /usr/local/imagemagick/bin/magick"
+    - "sudo install -m 0644 ./media-policy.xml /usr/local/imagemagick/etc/ImageMagick-7/policy.xml"
     - "sudo cp ./media-format.ini /etc/php/8.5/apache2/conf.d/99-media-format.ini"

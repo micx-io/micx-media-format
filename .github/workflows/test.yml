@@ -9,22 +9,37 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          extensions: zip, curl
-      - run: find src container -name '*.php' -print0 | xargs -0 -n1 php -l
-      - run: composer install --no-interaction
       - run: docker build -f container/Dockerfile -t media-format-check .
-      - run: docker run -d --name media-format -p 127.0.0.1:8089:80 media-format-check
+      - name: Check Ubuntu, PHP, ImageMagick and the loaded policy
+        run: |
+          docker run --rm --entrypoint bash media-format-check -euc '
+            . /etc/os-release
+            test "$ID" = ubuntu
+            test "$VERSION_ID" = 26.04
+            php -r '\''if (PHP_VERSION_ID < 80500) exit(1); echo PHP_VERSION, PHP_EOL;'\''
+            php -m | grep -Fx curl
+            php -m | grep -Fx zip
+            find /src /opt/src /opt/www -name "*.php" -print0 | xargs -0 -n1 php -l
+            magick=/usr/local/imagemagick/bin/magick
+            "$magick" -version | grep -F "ImageMagick 7.1.2-37 "
+            test "$(stat -c %u /usr/local/imagemagick/etc/ImageMagick-7/policy.xml)" = 0
+            "$magick" -list policy | grep -F "Path: /usr/local/imagemagick/etc/ImageMagick-7/policy.xml"
+            "$magick" -size 8x8 xc:white /tmp/media-check.png
+            for ext in jpeg gif webp avif heic tiff; do
+              "$magick" /tmp/media-check.png "/tmp/media-check.$ext"
+              "$magick" identify "/tmp/media-check.$ext"
+            done
+            if "$magick" /tmp/media-check.png /tmp/media-check.bmp; then exit 1; fi
+          '
+      - run: docker run -d --name media-format media-format-check
       - run: |
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8089/health; then break; fi
+            if docker exec media-format curl -fsS http://127.0.0.1/health; then break; fi
             sleep 1
           done
-          php -r '
-            require "vendor/autoload.php";
-            $client = new \Micx\MediaFormat\MediaFormatClient("http://127.0.0.1:8089");
+          docker exec media-format php -r '
+            require "/opt/vendor/autoload.php";
+            $client = new \Micx\MediaFormat\MediaFormatClient("http://127.0.0.1");
             $source = \Micx\MediaFormat\MediaSource::fromData("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"180\"><rect width=\"320\" height=\"180\" fill=\"red\"/></svg>", "photo.svg");
             $r = $client->convert($source, [["name"=>"large.webp","width"=>1440],["name"=>"small.webp","width"=>180]], includeOriginal:true);
             if ($r->get("large.webp")->getWidth() !== 320 || $r->get("small.webp")->getWidth() !== 180 || !$r->getOriginal() || !$r->getRaw("small.webp")) { throw new RuntimeException("Invalid result"); }
