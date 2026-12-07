@@ -1,0 +1,9 @@
+version: 1
+from: "ghcr.io/nfra-project/kickstart-flavor-php:8.4"
+packages: [imagemagick, librsvg2-bin, poppler-utils, libreoffice-writer,
+  libreoffice-calc, libreoffice-impress, fonts-dejavu-core, php8.5-zip]
+command:
+  build:
+    - "composer install --no-interaction --no-dev"
+    - "sudo cp ./media-policy.xml /etc/ImageMagick-6/policy.xml"
+    - "sudo cp ./media-format.ini /etc/php/8.5/apache2/conf.d/99-media-format.ini"

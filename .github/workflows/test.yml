@@ -1,0 +1,39 @@
+name: Media Format checks
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: zip, curl
+      - run: find src container -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: composer install --no-interaction
+      - run: docker build -f container/Dockerfile -t media-format-check .
+      - run: docker run -d --name media-format -p 127.0.0.1:8089:80 media-format-check
+      - run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8089/health; then break; fi
+            sleep 1
+          done
+          php -r '
+            require "vendor/autoload.php";
+            $client = new \Micx\MediaFormat\MediaFormatClient("http://127.0.0.1:8089");
+            $source = \Micx\MediaFormat\MediaSource::fromData("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"320\" height=\"180\"><rect width=\"320\" height=\"180\" fill=\"red\"/></svg>", "photo.svg");
+            $r = $client->convert($source, [["name"=>"large.webp","width"=>1440],["name"=>"small.webp","width"=>180]], includeOriginal:true);
+            if ($r->get("large.webp")->getWidth() !== 320 || $r->get("small.webp")->getWidth() !== 180 || !$r->getOriginal() || !$r->getRaw("small.webp")) { throw new RuntimeException("Invalid result"); }
+            try {
+              $client->convert($source, [["name"=>"bad.webp","width"=>0]]);
+              throw new RuntimeException("Invalid dimensions accepted");
+            } catch (\Micx\MediaFormat\Exception\MediaFormatException $e) {
+              if ($e->targetFilename !== "bad.webp") { throw $e; }
+            }
+          '
+      - if: always()
+        run: docker logs media-format || true
