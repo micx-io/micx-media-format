@@ -24,12 +24,13 @@ jobs:
             "$magick" -version | grep -F "ImageMagick 7.1.2-37 "
             test "$(stat -c %u /usr/local/imagemagick/etc/ImageMagick-7/policy.xml)" = 0
             "$magick" -list policy | grep -F "Path: /usr/local/imagemagick/etc/ImageMagick-7/policy.xml"
-            "$magick" -size 8x8 xc:white /tmp/media-check.png
+            printf "%s" "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"128\"><rect width=\"128\" height=\"128\" fill=\"white\"/></svg>" | rsvg-convert -o /tmp/media-check.png
             for ext in jpeg gif webp avif heic tiff; do
               "$magick" /tmp/media-check.png "/tmp/media-check.$ext"
               "$magick" identify "/tmp/media-check.$ext"
             done
-            if "$magick" /tmp/media-check.png /tmp/media-check.bmp; then exit 1; fi
+            if "$magick" /tmp/media-check.png /tmp/media-check.bmp 2>/tmp/media-check-denied; then exit 1; fi
+            grep -i "security policy" /tmp/media-check-denied
           '
       - run: docker run -d --name media-format media-format-check
       - run: |
