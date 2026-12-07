@@ -12,4 +12,6 @@
   <policy domain="path" rights="none" pattern="@*"/>
   <policy domain="coder" rights="none" pattern="*"/>
   <policy domain="coder" rights="read|write" pattern="{JPEG,JPG,PNG,GIF,WEBP,AVIF,HEIC,TIFF}"/>
+  <!-- Read the bundled sRGB profile; no standalone ICC output. -->
+  <policy domain="coder" rights="read" pattern="ICC"/>
 </policymap>
