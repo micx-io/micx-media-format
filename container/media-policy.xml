@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policymap>
+  <policy domain="resource" name="memory" value="192MiB"/>
+  <policy domain="resource" name="map" value="384MiB"/>
+  <policy domain="resource" name="disk" value="768MiB"/>
+  <policy domain="resource" name="width" value="16KP"/>
+  <policy domain="resource" name="height" value="16KP"/>
+  <policy domain="resource" name="area" value="64MP"/>
+  <policy domain="resource" name="thread" value="2"/>
+  <policy domain="resource" name="time" value="60"/>
+  <policy domain="delegate" rights="none" pattern="*"/>
+  <policy domain="path" rights="none" pattern="@*"/>
+  <policy domain="coder" rights="none" pattern="*"/>
+  <policy domain="coder" rights="read|write" pattern="{JPEG,JPG,PNG,GIF,WEBP,AVIF,HEIC,TIFF}"/>
+  <!-- Read the bundled sRGB profile; no standalone ICC output. -->
+  <policy domain="coder" rights="read" pattern="ICC"/>
+</policymap>

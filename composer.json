@@ -1,0 +1,19 @@
+{
+  "name": "micx/media-format",
+  "description": "HTTP SDK for MICX Media Format",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "ext-curl": "*",
+    "ext-zip": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Micx\\MediaFormat\\": "src/"
+    }
+  },
+  "config": {
+    "allow-plugins": false
+  }
+}

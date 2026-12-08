@@ -1,0 +1,19 @@
+{
+  "name": "micx/media-format-server",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-zip": "*",
+    "ext-fileinfo": "*",
+    "enshrined/svg-sanitize": "^1.1.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "Micx\\MediaFormat\\Server\\": "src/",
+      "Micx\\MediaFormat\\": "../src/"
+    }
+  },
+  "config": {
+    "allow-plugins": false
+  }
+}

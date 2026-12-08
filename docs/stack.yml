@@ -1,0 +1,16 @@
+# Join only a dedicated internal network; do not publish an HTTP port.
+services:
+  media-format:
+    image: ghcr.io/micx-io/micx-media-format:unstable
+    networks:
+      - media-format-internal
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+    security_opt:
+      - no-new-privileges:true
+networks:
+  media-format-internal:
+    external: true
