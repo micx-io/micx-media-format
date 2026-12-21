@@ -107,7 +107,7 @@ final class MediaFormatClient
             if (is_resource($stream)) {
                 fclose($stream);
             }
-            curl_close($curl);
+            unset($curl);
             if (!$owned && is_file($path)) {
                 unlink($path);
             }
