@@ -1,5 +1,7 @@
 name: Publish
 on:
+  schedule:
+    - cron: '37 4 * * *'
   push:
     branches: [main]
   workflow_dispatch:
